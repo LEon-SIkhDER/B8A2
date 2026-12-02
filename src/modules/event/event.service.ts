@@ -6,6 +6,7 @@ const createEvent = async (eventData: IEventData, organizerId: number) => {
     const { title, description, category, date, location, total_seats, price } = eventData
     if (!title || !description || !category || !date || !location || total_seats == null || price == null) throw new AppError(400, "All event fields are required.");
     if (total_seats <= 0) throw new AppError(400, "Total seats must be greater than zero")
+    if (typeof price !== "number" || price < 0) throw new AppError(400, "Price must be 0 or greater");
 
     const result = await pool.query(`
             INSERT INTO events (title, description, category, date, location, total_seats, available_seats, price, organizer_id)
