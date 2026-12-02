@@ -1,4 +1,3 @@
-import { type Request, type Response } from 'express';
 import config from './config/config';
 import app from './app/app';
 import { connectToDatabase } from './database/database';
@@ -10,9 +9,6 @@ import { connectToDatabase } from './database/database';
 
 
 
-app.get('/', (req: Request, res: Response) => {
-    res.send('Hello World!');
-});
 
 app.listen(config.PORT, () => {
     connectToDatabase()

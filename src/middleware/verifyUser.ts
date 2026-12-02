@@ -1,16 +1,16 @@
 import type { NextFunction, Request, Response } from "express";
-import sendError from "../utils/sendError";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 import config from "../config/config";
+import { AppError } from "../utils/AppError";
 
 
 const verifyUser = (role?: string[]) => {
     return async (req: Request, res: Response, next: NextFunction) => {
         try {
             const tokenString = req.headers.authorization
-            if (!tokenString) sendError(401, "Unauthorized Access")
+            if (!tokenString) throw new AppError(401, "Unauthorized Access")
             const tokenArr = tokenString?.split(" ")
-            if (!tokenArr) return sendError(401, 'Unauthorized Access')
+            if (!tokenArr) throw new AppError(401, 'Unauthorized Access')
             let token
             if (tokenArr.length === 1) {
                 token = tokenArr[0]
@@ -18,25 +18,24 @@ const verifyUser = (role?: string[]) => {
             if (tokenArr.length === 2) {
                 token = tokenArr[1]
             }
-            if (!token) return sendError(401, "Unauthorized Access")
+            if (!token) throw new AppError(401, "Unauthorized Access")
             let decoded
             try {
-                decoded = jwt.verify(token, config.JWT_SECRET) as JwtPayload
-            } catch {
-                return sendError(401, "Unauthorized Access")
+                const preDecoded = jwt.verify(token, config.JWT_SECRET) as JwtPayload
+                if (typeof preDecoded === "string" || !preDecoded.id || !preDecoded.role) {
+                    throw new AppError(401, "Unauthorized Access");
+                }
+                decoded = preDecoded
+            } catch (error) {
+                throw new AppError(401, "Unauthorized Access")
             }
             if (role) {
-                if (role.length && !role.includes(decoded.role)) sendError(403, "Forbidden")
+                if (role.length && !role.includes(decoded.role)) throw new AppError(403, "Forbidden")
             }
             req.user = decoded
             next()
         } catch (error: any) {
-            res.status(error.status || 500).send({
-                success: false,
-                status: error.status || 500,
-                message: error.message || "Internal server error",
-                error
-            })
+            next(error)
 
         }
     };

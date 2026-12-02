@@ -1,14 +1,12 @@
 import type { NextFunction, Request, Response } from "express";
 import eventServices from "./event.service";
-import sendError from "../../utils/sendError";
-import { pool } from "../../database/database";
-import authServices from "../auth/auth.service";
+import { AppError } from "../../utils/AppError";
 
-const handleCreateEvent = async (req: Request, res: Response) => {
+const handleCreateEvent = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        if (!req.body) sendError(400, "Please provide the event details.")
+        if (!req.body) throw new AppError(400, "Please provide the event details.")
         const organizerId = req.user?.id
-        if (!organizerId) sendError(401, "Unauthorized Access")
+        if (!organizerId) throw new AppError(401, "Unauthorized Access")
         const result = await eventServices.createEvent(req.body, organizerId)
         res.status(201).send({
             success: true,
@@ -16,17 +14,11 @@ const handleCreateEvent = async (req: Request, res: Response) => {
             data: result
         })
     } catch (error: any) {
-        res.status(error.status || 500).send({
-            success: false,
-            status: error.status || 500,
-            message: error.message || "Internal server error",
-            error
-        })
-
+        next(error)
     }
 }
 
-const handleGetAllEvents = async (req: Request, res: Response) => {
+const handleGetAllEvents = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const result = await eventServices.getAllEvents()
         res.status(200).send({
@@ -35,20 +27,15 @@ const handleGetAllEvents = async (req: Request, res: Response) => {
             data: result
         })
     } catch (error: any) {
-        res.status(error.status || 500).send({
-            success: false,
-            status: error.status || 500,
-            message: error.message || "Internal server error",
-            error
-        })
+        next(error)
 
     }
 }
 
-const handleGetSingleEvent = async (req: Request, res: Response) => {
+const handleGetSingleEvent = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const id = Number(req.params.id)
-        if (!Number.isInteger(id) || id <= 0) sendError(400, "Invalid event ID")
+        if (!Number.isInteger(id) || id <= 0) throw new AppError(400, "Invalid event ID")
         const result = await eventServices.getSingleEvent(id)
 
         res.status(200).send({
@@ -58,23 +45,18 @@ const handleGetSingleEvent = async (req: Request, res: Response) => {
         })
 
     } catch (error: any) {
-        res.status(error.status || 500).send({
-            success: false,
-            status: error.status || 500,
-            message: error.message || "Internal server error",
-            error
-        })
+        next(error)
 
     }
 }
 
-const handleUpdateEvent = async (req: Request, res: Response) => {
+const handleUpdateEvent = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const userId = req.user?.id
-        if (!req.user?.id) sendError(401, "Unauthorized access")
-        if (!req.body || Object.keys(req.body).length === 0) sendError(400, "Please provide fields to update")
+        if (!req.user?.id) throw new AppError(401, "Unauthorized access")
+        if (!req.body || Object.keys(req.body).length === 0) throw new AppError(400, "Please provide fields to update")
         const id = Number(req.params.id)
-        if (!Number.isInteger(id) || id <= 0) sendError(400, "Bad request")
+        if (!Number.isInteger(id) || id <= 0) throw new AppError(400, "Bad request")
 
         const result = await eventServices.updateEvent(id, req.body, userId)
 
@@ -85,22 +67,16 @@ const handleUpdateEvent = async (req: Request, res: Response) => {
         })
 
     } catch (error: any) {
-        res.status(error.status || 500).send({
-            success: false,
-            status: error.status || 500,
-            message: error.message || "Internal server error",
-            error
-        })
-
+        next(error)
     }
 }
 
-const handleDeleteEvent = async (req: Request, res: Response) => {
+const handleDeleteEvent = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const id = Number(req.params.id)
-        if (!Number.isInteger(id)) sendError(400, "Bad request")
-        if (!req.user?.id) return sendError(401, "Unauthorized access")
-        if (id <= 0) sendError(404, "Not Found")
+        if (!Number.isInteger(id)) throw new AppError(400, "Bad request")
+        if (!req.user?.id) throw new AppError(401, "Unauthorized access")
+        if (id <= 0) throw new AppError(404, "Not Found")
         await eventServices.deleteEvent(id, req.user.id)
 
         res.status(200).send({
@@ -110,13 +86,7 @@ const handleDeleteEvent = async (req: Request, res: Response) => {
         })
 
     } catch (error: any) {
-        res.status(error.status || 500).send({
-            success: false,
-            message: error.message || "Internal server error",
-            status: error.status || 500,
-            error
-        })
-
+        next(error)
     }
 }
 const eventController = {

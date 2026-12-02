@@ -1,6 +1,6 @@
 import config from "../../config/config";
 import { pool } from "../../database/database"
-import sendError from "../../utils/sendError";
+import { AppError } from "../../utils/AppError";
 import type { ILoginData, IUserData } from "./auth.interface"
 import bcrypt from "bcrypt";
 import jwt, { type SignOptions } from 'jsonwebtoken'
@@ -11,16 +11,16 @@ const signup = async (userData: IUserData) => {
     const { name, email, password, role } = userData
 
     if (!name || typeof name !== "string" || !name.trim()) {
-        sendError(400, "Name is required.");
+        throw new AppError(400, "Name is required.");
     }
     if (!email || typeof email !== "string" || !email.trim()) {
-        sendError(400, "Email is required.");
+        throw new AppError(400, "Email is required.");
     }
     if (!password || typeof password !== "string") {
-        sendError(400, "Password is required.");
+        throw new AppError(400, "Password is required.");
     }
     if (role !== undefined && role !== "attendee" && role !== "organizer") {
-        sendError(400, "Role must be either 'attendee' or 'organizer'.");
+        throw new AppError(400, "Role must be either 'attendee' or 'organizer'.");
     }
 
 
@@ -38,7 +38,7 @@ const signup = async (userData: IUserData) => {
 
 const login = async (loginData: ILoginData) => {
     const { email, password } = loginData
-    if (!email || !password) sendError(400, "Bad Request")
+    if (!email || !password) throw new AppError(400, "Bad Request")
 
     const result = await pool.query(`
                 SELECT id, name, email, role, password FROM users
@@ -46,9 +46,9 @@ const login = async (loginData: ILoginData) => {
             `, [email])
     console.log(result)
 
-    if (result.rowCount === 0) sendError(401, "Invalid email or password")
+    if (result.rowCount === 0) throw new AppError(401, "Invalid email or password")
     const isMatched = await bcrypt.compare(password, result.rows[0].password)
-    if (!isMatched) sendError(401, "Invalid email or password")
+    if (!isMatched) throw new AppError(401, "Invalid email or password")
     const user = result.rows[0]
     delete user.password
 

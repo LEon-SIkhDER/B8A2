@@ -1,11 +1,11 @@
 import { pool } from "../../database/database"
-import sendError from "../../utils/sendError";
+import { AppError } from "../../utils/AppError";
 import type { IEvent, IEventData } from "./event.interface"
 
 const createEvent = async (eventData: IEventData, organizerId: number) => {
     const { title, description, category, date, location, total_seats, price } = eventData
-    if (!title || !description || !category || !date || !location || total_seats == null || price == null) sendError(400, "All event fields are required.");
-    if (total_seats <= 0) sendError(400, "Total seats must be greater than zero")
+    if (!title || !description || !category || !date || !location || total_seats == null || price == null) throw new AppError(400, "All event fields are required.");
+    if (total_seats <= 0) throw new AppError(400, "Total seats must be greater than zero")
 
     const result = await pool.query(`
             INSERT INTO events (title, description, category, date, location, total_seats, available_seats, price, organizer_id)
@@ -30,7 +30,7 @@ const getSingleEvent = async (id: number) => {
         SELECT * FROM events
         WHERE id = $1
     `, [id])
-    if (result.rowCount === 0) sendError(404, "Event not found")
+    if (result.rowCount === 0) throw new AppError(404, "Event not found")
     const event = result.rows[0]
     const organizerData = await pool.query(`
         SELECT id, name, email from users
@@ -53,19 +53,19 @@ const updateEvent = async (eventId: number, eventUpdateData: IEvent, userId: num
             SELECT total_seats, available_seats, organizer_id FROM events
             WHERE id = $1
         `, [eventId])
-    if (eventResponse.rowCount === 0) sendError(404, "Event not found")
+    if (eventResponse.rowCount === 0) throw new AppError(404, "Event not found")
     const event = eventResponse.rows[0]
 
-    if (event.organizer_id !== userId) sendError(403, "Not the owner")
+    if (event.organizer_id !== userId) throw new AppError(403, "Not the owner")
     if (total_seats !== undefined) {
-        if (total_seats <= 0) sendError(400, "Bad request")
+        if (total_seats <= 0) throw new AppError(400, "Bad request")
     }
     if (price) {
-        if (typeof price !== "number" || price < 0) return sendError(400, "Bad request")
+        if (typeof price !== "number" || price < 0)  throw new AppError(400, "Bad request")
     }
     if (total_seats !== undefined) {
         const sold = event.total_seats - event.available_seats
-        if (total_seats < sold) sendError(400, "Bad request")
+        if (total_seats < sold) throw new AppError(400, "Bad request")
         updatedAvailableSeats = total_seats - sold
     }
 
@@ -97,9 +97,9 @@ const deleteEvent = async (eventId: number, userId: number) => {
         SELECT * FROM events
         WHERE id = $1
         `, [eventId])
-    if (eventResponse.rowCount === 0) sendError(404, "Event not found")
+    if (eventResponse.rowCount === 0) throw new AppError(404, "Event not found")
     const event = eventResponse.rows[0]
-    if (event.organizer_id !== userId) sendError(403, "Not the owner")
+    if (event.organizer_id !== userId) throw new AppError(403, "Not the owner")
 
     // * check if any booking exist on that event 
     const bookingsResponse = await pool.query(`
@@ -108,7 +108,7 @@ const deleteEvent = async (eventId: number, userId: number) => {
         `, [eventId])
     if (bookingsResponse.rowCount !== 0) {
         const isBooked = bookingsResponse.rows.find((b) => b.status === "confirmed")
-        if (isBooked) sendError(400, "Event has confirmed bookings")
+        if (isBooked) throw new AppError(400, "Event has confirmed bookings")
     }
 
     // * main events delete fn 

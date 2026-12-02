@@ -1,7 +1,7 @@
 import type { JwtPayload } from "jsonwebtoken"
 import { pool } from "../../database/database"
-import sendError from "../../utils/sendError"
 import type { IBookings, IBookingsData } from "./bookings.interface"
+import { AppError } from "../../utils/AppError"
 
 const bookTickets = async (bookingData: IBookingsData, userData: JwtPayload) => {
     const client = await pool.connect()
@@ -9,8 +9,8 @@ const bookTickets = async (bookingData: IBookingsData, userData: JwtPayload) => 
         await client.query("BEGIN")
 
         const { event_id, tickets_booked } = bookingData
-        if (!Number.isInteger(event_id) || event_id <= 0) sendError(400, "Invalid event id")
-        if (!Number.isInteger(tickets_booked) || tickets_booked <= 0) sendError(400, "Tickets booked must be at least 1")
+        if (!Number.isInteger(event_id) || event_id <= 0) throw new AppError(400, "Invalid event id")
+        if (!Number.isInteger(tickets_booked) || tickets_booked <= 0) throw new AppError(400, "Tickets booked must be at least 1")
 
         const eventResponse = await client.query(`
             SELECT * FROM events
@@ -18,11 +18,11 @@ const bookTickets = async (bookingData: IBookingsData, userData: JwtPayload) => 
             FOR UPDATE
     `, [event_id])
 
-        if (eventResponse.rowCount === 0) sendError(404, 'Not Found')
+        if (eventResponse.rowCount === 0) throw new AppError(404, 'Not Found')
         const event = eventResponse.rows[0]
-        if (event.organizer_id === userData.id) sendError(403, "Organizers cannot book their own events.")
-        if (new Date(event.date) < new Date()) sendError(400, "Bad Request")
-        if (event.available_seats < tickets_booked) sendError(400, "Insufficient seats")
+        if (event.organizer_id === userData.id) throw new AppError(403, "Organizers cannot book their own events.")
+        if (new Date(event.date) < new Date()) throw new AppError(400, "Bad Request")
+        if (event.available_seats < tickets_booked) throw new AppError(400, "Insufficient seats")
 
         const total_price = event.price * tickets_booked
         const newAvailableSeats = event.available_seats - tickets_booked
@@ -58,7 +58,7 @@ const bookTickets = async (bookingData: IBookingsData, userData: JwtPayload) => 
 }
 
 const getUsersBookings = async (userData: JwtPayload) => {
-    if (!userData.id) sendError(401, "Invalid token")
+    if (!userData.id) throw new AppError(401, "Invalid token")
     const bookingsResponse = await pool.query(`
         SELECT * FROM bookings
         WHERE attendee_id = $1
@@ -85,19 +85,19 @@ const updateBookingsStatus = async (id: number, userId: number) => {
             WHERE id =$1
             FOR UPDATE
             `, [id])
-        if (bookingResponse.rowCount === 0) sendError(404, "Booking not found")
+        if (bookingResponse.rowCount === 0) throw new AppError(404, "Booking not found")
         const booking = bookingResponse.rows[0]
-        if (booking.attendee_id !== userId) sendError(403, "Forbidden")
-        if (booking.status === "cancelled") sendError(409, "Conflict")
+        if (booking.attendee_id !== userId) throw new AppError(403, "Forbidden")
+        if (booking.status === "cancelled") throw new AppError(409, "Conflict")
 
         // * event related code
         const eventResponse = await client.query(`
             SELECT * FROM events
             WHERE id = $1
         `, [booking.event_id])
-        if (eventResponse.rowCount === 0) sendError(404, "Event not found")
+        if (eventResponse.rowCount === 0) throw new AppError(404, "Event not found")
         const event = eventResponse.rows[0]
-        if (new Date(event.date) < new Date()) sendError(400, "A booking cannot be cancelled after the event has started")
+        if (new Date(event.date) < new Date()) throw new AppError(400, "A booking cannot be cancelled after the event has started")
 
         // * update bookings
         const result = await client.query(`
@@ -107,7 +107,7 @@ const updateBookingsStatus = async (id: number, userId: number) => {
         WHERE id = $1
         RETURNING *
         `, [id])
-        if (result.rowCount === 0) sendError(404, "Not Found")
+        if (result.rowCount === 0) throw new AppError(404, "Not Found")
 
         // * restore seat
         await client.query(`
