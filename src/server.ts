@@ -11,6 +11,6 @@ import { connectToDatabase } from './database/database';
 
 
 app.listen(config.PORT, () => {
-    connectToDatabase()
+     connectToDatabase()
     console.log(`Server is running on port ${config.PORT}`);
 });

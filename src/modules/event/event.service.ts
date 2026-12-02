@@ -45,6 +45,14 @@ const updateEvent = async (eventId: number, eventUpdateData: IEvent, userId: num
     console.log("this data to be update", eventUpdateData)
     // title, description, category, date, location, total_seats, price
     const { title, description, category, date, location, total_seats, price } = eventUpdateData
+    if (!title && !description && !category && !date && !location && !total_seats && price === undefined) {
+        throw new AppError(400, 'Bad Request')
+    }
+    if (price !== undefined) {
+        if (typeof price !== "number" || !Number.isFinite(price) || price < 0) {
+            throw new AppError(400, "Bad request");
+        }
+    }
 
     // get total seats
     let updatedAvailableSeats
@@ -61,7 +69,7 @@ const updateEvent = async (eventId: number, eventUpdateData: IEvent, userId: num
         if (total_seats <= 0) throw new AppError(400, "Bad request")
     }
     if (price) {
-        if (typeof price !== "number" || price < 0)  throw new AppError(400, "Bad request")
+        if (typeof price !== "number" || price < 0) throw new AppError(400, "Bad request")
     }
     if (total_seats !== undefined) {
         const sold = event.total_seats - event.available_seats

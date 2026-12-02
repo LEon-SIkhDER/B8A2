@@ -16,6 +16,9 @@ const verifyUser = (role?: string[]) => {
                 token = tokenArr[0]
             }
             if (tokenArr.length === 2) {
+                if (tokenArr[0] !== "Bearer") {
+                    throw new AppError(401, 'Unauthorized Access')
+                }
                 token = tokenArr[1]
             }
             if (!token) throw new AppError(401, "Unauthorized Access")

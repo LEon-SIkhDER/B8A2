@@ -76,7 +76,7 @@ const handleDeleteEvent = async (req: Request, res: Response, next: NextFunction
         const id = Number(req.params.id)
         if (!Number.isInteger(id)) throw new AppError(400, "Bad request")
         if (!req.user?.id) throw new AppError(401, "Unauthorized access")
-        if (id <= 0) throw new AppError(404, "Not Found")
+        if (id <= 0) throw new AppError(400, "Bad Request")
         await eventServices.deleteEvent(id, req.user.id)
 
         res.status(200).send({
