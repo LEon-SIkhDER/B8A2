@@ -2,6 +2,13 @@
 
 This is the backend API for EventHive, an event and ticket booking platform. Users can sign up as an `attendee` or `organizer`. Organizers can create, update, and delete their own events, and users can browse or search events, book tickets, view their bookings, and cancel bookings.
 
+## Links
+
+- Live Deployment: https://eventhivea2.vercel.app/
+- GitHub Repository: https://github.com/LEon-SIkhDER/B8A2
+- Interview Video (Role-Based Authorization): https://drive.google.com/file/d/1vGKR2DimtupLV4G3P6J-zrJ2w78ZTrOq/view?usp=drive_link
+- Interview Video (JWT Authentication Flow): https://drive.google.com/drive/u/1/folders/1vMHE_T_v49041nMTMltrZY2aY4NAMI-R
+
 ## Setup Instructions
 
 1. Clone the repository and open the project folder.
