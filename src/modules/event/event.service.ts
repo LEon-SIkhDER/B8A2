@@ -18,7 +18,8 @@ const createEvent = async (eventData: IEventData, organizerId: number) => {
 
 const getAllEvents = async () => {
     const result = await pool.query(`
-            SELECT * FROM EVENTS
+            SELECT * FROM events
+            ORDER BY created_at DESC
             `)
     return result.rows
 
